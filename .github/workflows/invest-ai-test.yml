@@ -7,7 +7,7 @@ on:
     - cron: '0 6 * * *'
 
 jobs:
-  pipeline-v8:
+  pipeline:
     runs-on: ubuntu-latest
 
     steps:
@@ -18,57 +18,36 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: |
-          pip install requests
+        run: pip install requests
 
-      - name: Pipeline V8
+      - name: Run Pipeline V8
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
-          cat > pipeline_v8.py << 'PY'
-          import requests
-          from datetime import date
+          python -c "
+import requests
 
-          URL = "${{ secrets.SUPABASE_URL }}"
-          KEY = "${{ secrets.SUPABASE_SECRET_KEY }}"
+URL='${{ secrets.SUPABASE_URL }}'
+KEY='${{ secrets.SUPABASE_SECRET_KEY }}'
 
-          headers = {
-              "apikey": KEY,
-              "Authorization": f"Bearer {KEY}"
-          }
+headers={
+    'apikey': KEY,
+    'Authorization': f'Bearer {KEY}'
+}
 
-          data = requests.get(
-              f"{URL}/rest/v1/vw_pipeline_master_data?select=*",
-              headers=headers
-          ).json()[0]
+r=requests.get(
+    f'{URL}/rest/v1/vw_pipeline_master_data?select=*',
+    headers=headers
+)
 
-          process_date = str(data["process_date"])
+print('STATUS:', r.status_code)
 
-          insert_headers = {
-              "apikey": KEY,
-              "Authorization": f"Bearer {KEY}",
-              "Content-Type": "application/json",
-              "Prefer": "return=minimal"
-          }
+if r.status_code != 200:
+    print(r.text)
+    raise Exception('Cannot read vw_pipeline_master_data')
 
-          # SYSTEM METRICS
+data=r.json()[0]
 
-          requests.post(
-              f"{URL}/rest/v1/system_metrics",
-              headers=insert_headers,
-              json={
-                  "metric_date": process_date,
-                  "total_assets": 49,
-                  "assets_with_prices": 40,
-                  "technical_indicators": data["scores"],
-                  "scores": data["scores"],
-                  "opportunities": data["opportunities"],
-                  "strong_buy": data["strong_buy_count"]
-              }
-          )
-
-          # DAILY BRIEF HISTORY
-
-          requests.post(
-        
+print(data)
+"
