@@ -3,9 +3,6 @@ name: INVEST AI Pipeline V8
 on:
   workflow_dispatch:
 
-  schedule:
-    - cron: '0 6 * * *'
-
 jobs:
   pipeline:
     runs-on: ubuntu-latest
@@ -20,34 +17,29 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Run Pipeline V8
+      - name: Test connection
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
-          python -c "
-import requests
+          cat > test.py << 'PY'
+          import requests
 
-URL='${{ secrets.SUPABASE_URL }}'
-KEY='${{ secrets.SUPABASE_SECRET_KEY }}'
+          URL = "${{ secrets.SUPABASE_URL }}"
+          KEY = "${{ secrets.SUPABASE_SECRET_KEY }}"
 
-headers={
-    'apikey': KEY,
-    'Authorization': f'Bearer {KEY}'
-}
+          headers = {
+              "apikey": KEY,
+              "Authorization": f"Bearer {KEY}"
+          }
 
-r=requests.get(
-    f'{URL}/rest/v1/vw_pipeline_master_data?select=*',
-    headers=headers
-)
+          r = requests.get(
+              f"{URL}/rest/v1/vw_pipeline_master_data?select=*",
+              headers=headers
+          )
 
-print('STATUS:', r.status_code)
+          print("STATUS:", r.status_code)
+          print("BODY:", r.text)
+          PY
 
-if r.status_code != 200:
-    print(r.text)
-    raise Exception('Cannot read vw_pipeline_master_data')
-
-data=r.json()[0]
-
-print(data)
-"
+          python test.py
