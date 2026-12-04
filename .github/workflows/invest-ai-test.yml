@@ -1,15 +1,13 @@
-name: INVEST AI Pipeline V8
+name: INVEST AI Insert Test
 
 on:
   workflow_dispatch:
 
 jobs:
-  pipeline:
+  insert-test:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -17,12 +15,12 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Test connection
+      - name: Insert row
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
-          cat > test.py << 'PY'
+          cat > insert.py << 'PY'
           import requests
 
           URL = "${{ secrets.SUPABASE_URL }}"
@@ -30,16 +28,29 @@ jobs:
 
           headers = {
               "apikey": KEY,
-              "Authorization": f"Bearer {KEY}"
+              "Authorization": f"Bearer {KEY}",
+              "Content-Type": "application/json",
+              "Prefer": "return=representation"
           }
 
-          r = requests.get(
-              f"{URL}/rest/v1/vw_pipeline_master_data?select=*",
-              headers=headers
+          payload = {
+              "process_date": "2099-12-31",
+              "recommendations": 10,
+              "scores": 38,
+              "opportunities": 10,
+              "strong_buy_count": 6,
+              "system_status": "TEST",
+              "accuracy_pct": 100
+          }
+
+          r = requests.post(
+              f"{URL}/rest/v1/pipeline_v8_result",
+              headers=headers,
+              json=payload
           )
 
-          print("STATUS:", r.status_code)
-          print("BODY:", r.text)
+          print(r.status_code)
+          print(r.text)
           PY
 
-          python test.py
+          python insert.py
